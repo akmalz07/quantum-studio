@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantum Studio — Circuits, Algorithms, BB84 & Wave Mechanics</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-orb" aria-hidden="true">
+        <span class="orb-ring"></span>
+        <span class="orb-core"></span>
+      </div>
+      <div>
+        <h1>Quantum Studio</h1>
+        <p class="brand-sub">Interactive Quantum Computing &amp; Wave Mechanics Lab</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Quantum modules">
+      <button class="nav-tab active" data-tab="circuit" role="tab" aria-selected="true">
+        <span class="tab-dot cyan"></span>Circuit &amp; Bloch
+      </button>
+      <button class="nav-tab" data-tab="algorithms" role="tab" aria-selected="false">
+        <span class="tab-dot violet"></span>Algorithms Lab
+      </button>
+      <button class="nav-tab" data-tab="bb84" role="tab" aria-selected="false">
+        <span class="tab-dot emerald"></span>BB84 Cryptography
+      </button>
+      <button class="nav-tab" data-tab="physics" role="tab" aria-selected="false">
+        <span class="tab-dot amber"></span>Wave Physics
+      </button>
+    </nav>
+
+    <div class="status-pill" id="engine-status" title="Local exact statevector &amp; FFT engine">
+      <span class="pulse"></span>
+      <span>Exact Statevector Engine</span>
+    </div>
+  </header>
+
+  <main class="studio-main">
+    <!-- ======================== TAB 1: CIRCUIT & BLOCH ======================== -->
+    <section id="tab-circuit" class="tab-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>Quantum Circuit &amp; 3D Bloch Sphere Simulator</h2>
+          <p>Select a gate, click any qubit wire to place it, scrub through execution steps, and inspect live amplitudes, entanglement entropy, and reduced Bloch vectors.</p>
+        </div>
+        <div class="toolbar-inline">
+          <label class="control-chip">
+            <span>Qubits</span>
+            <select id="circuit-qubits">
+              <option value="1">1 Qubit</option>
+              <option value="2" selected>2 Qubits</option>
+              <option value="3">3 Qubits</option>
+              <option value="4">4 Qubits</option>
+            </select>
+          </label>
+          <select id="circuit-preset" class="control-select" aria-label="Load circuit preset">
+            <option value="">Load Preset...</option>
+            <option value="superposition">Single-Qubit Superposition (H, T)</option>
+            <option value="bell">Bell Entangled Pair |Φ+⟩</option>
+            <option value="ghz">3-Qubit GHZ Cat State</option>
+            <option value="interference">Mach-Zehnder Interference (H-Z-H)</option>
+            <option value="qft3">3-Qubit Quantum Fourier Transform</option>
+          </select>
+          <button id="btn-undo-gate" class="btn btn-ghost">Undo</button>
+          <button id="btn-clear-circuit" class="btn btn-danger-ghost">Clear</button>
+        </div>
+      </div>
+
+      <!-- Gate Palette -->
+      <div class="card gate-palette-card">
+        <div class="palette-row">
+          <div class="palette-group">
+            <span class="group-label">Superposition &amp; Phase</span>
+            <div class="gate-buttons">
+              <button class="gate-btn gate-cyan active" data-gate="H" title="Hadamard: creates equal superposition">H</button>
+              <button class="gate-btn gate-amber" data-gate="S" title="Phase S (π/2 Z-rotation)">S</button>
+              <button class="gate-btn gate-amber" data-gate="T" title="T gate (π/4 Z-rotation)">T</button>
+            </div>
+          </div>
+          <div class="palette-group">
+            <span class="group-label">Pauli Gates</span>
+            <div class="gate-buttons">
+              <button class="gate-btn gate-rose" data-gate="X" title="Pauli-X (Bit flip / NOT)">X</button>
+              <button class="gate-btn gate-rose" data-gate="Y" title="Pauli-Y (Bit + phase flip)">Y</button>
+              <button class="gate-btn gate-rose" data-gate="Z" title="Pauli-Z (Phase flip)">Z</button>
+            </div>
+          </div>
+          <div class="palette-group">
+            <span class="group-label">Parametric Rotations</span>
+            <div class="gate-buttons">
+              <button class="gate-btn gate-amber" data-gate="RX" title="Rotation around X axis">Rx</button>
+              <button class="gate-btn gate-amber" data-gate="RY" title="Rotation around Y axis">Ry</button>
+              <button class="gate-btn gate-amber" data-gate="RZ" title="Rotation around Z axis">Rz</button>
+              <label class="angle-slider-wrap" title="Rotation angle θ">
+                <span>θ = <strong id="rot-angle-val">π/2</strong></span>
+                <input type="range" id="rot-angle-slider" min="-3.1416" max="3.1416" step="0.19635" value="1.5708" />
+              </label>
+            </div>
+          </div>
+          <div class="palette-group">
+            <span class="group-label">Multi-Qubit Entangling</span>
+            <div class="gate-buttons">
+              <button class="gate-btn gate-violet" data-gate="CNOT" title="Controlled-NOT (click control wire, then target wire)">CNOT</button>
+              <button class="gate-btn gate-violet" data-gate="CZ" title="Controlled-Z (click control wire, then target wire)">CZ</button>
+              <button class="gate-btn gate-violet" data-gate="SWAP" title="SWAP two qubits (click first wire, then second wire)">SWAP</button>
+            </div>
+          </div>
+        </div>
+        <div id="gate-hint" class="gate-hint">
+          Selected: <strong>H</strong> (Hadamard) — Click any qubit wire below to append it. Click any existing gate to remove it.
+        </div>
+      </div>
+
+      <!-- Circuit Wire Diagram -->
+      <div class="card circuit-board-card">
+        <div class="card-head">
+          <h3>Quantum Circuit Diagram</h3>
+          <div class="step-controls">
+            <span class="mono muted" id="circuit-step-label">Step 0 / 0</span>
+            <input type="range" id="circuit-step-slider" min="0" max="0" value="0" />
+          </div>
+        </div>
+        <div id="circuit-wires" class="circuit-wires" aria-label="Interactive quantum circuit wires"></div>
+      </div>
+
+      <!-- Lower Split: 3D Bloch Sphere + Statevector & Measurements -->
+      <div class="grid-2-col">
+        <div class="card bloch-card">
+          <div class="card-head">
+            <div>
+              <h3>3D Bloch Sphere</h3>
+              <span class="muted small">Drag to orbit &middot; Reduced single-qubit density state ρ<sub>k</sub></span>
+            </div>
+            <div class="qubit-pill-group" id="bloch-qubit-tabs"></div>
+          </div>
+          <div class="bloch-stage">
+            <canvas id="bloch-canvas" width="420" height="360"></canvas>
+          </div>
+          <div class="metrics-row" id="bloch-metrics">
+            <div class="metric-box">
+              <span class="metric-label">Bloch (x, y, z)</span>
+              <span class="metric-value mono" id="bloch-xyz">(0.00, 0.00, 1.00)</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Purity Tr(ρ²)</span>
+              <span class="metric-value mono" id="bloch-purity">1.000</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Entanglement S(ρ)</span>
+              <span class="metric-value mono" id="bloch-entropy">0.000 bits</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card state-card">
+          <div class="card-head">
+            <div>
+              <h3>Statevector &amp; Measurement Probabilities</h3>
+              <span class="muted small">Complex amplitudes α = r·e<sup>iφ</sup> &amp; shot sampling</span>
+            </div>
+            <button id="btn-sample-shots" class="btn btn-primary">Measure (1,024 shots)</button>
+          </div>
+
+          <div class="ket-banner mono" id="ket-expression">|ψ⟩ = 1.00|00⟩</div>
+
+          <div id="probability-bars" class="prob-list"></div>
+
+          <div id="shot-results" class="shot-box hidden">
+            <div class="shot-box-head">
+              <strong>Empirical Shot Counts (1,024 measurements)</strong>
+              <button id="btn-clear-shots" class="btn-link">Reset</button>
+            </div>
+            <div id="shot-bars" class="shot-chips"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== TAB 2: ALGORITHMS LAB ======================== -->
+    <section id="tab-algorithms" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Guided Quantum Algorithms Lab</h2>
+          <p>Step through landmark quantum algorithms gate-by-gate, inspect how interference &amp; entanglement drive quantum advantage, or open any circuit in the full simulator.</p>
+        </div>
+        <button id="btn-open-in-circuit" class="btn btn-primary">Open in Circuit Studio →</button>
+      </div>
+
+      <div class="algo-selector" id="algo-cards">
+        <button class="algo-card active" data-algo="bell">
+          <span class="badge violet">2 Qubits</span>
+          <h3>Bell States</h3>
+          <p>Create maximally entangled EPR pairs with 1 bit of von Neumann entropy.</p>
+        </button>
+        <button class="algo-card" data-algo="teleport">
+          <span class="badge cyan">3 Qubits</span>
+          <h3>Quantum Teleportation</h3>
+          <p>Transfer an arbitrary unknown state |ψ⟩ from Alice to Bob with 100% fidelity.</p>
+        </button>
+        <button class="algo-card" data-algo="grover">
+          <span class="badge amber">3 Qubits · 8 Items</span>
+          <h3>Grover's Search</h3>
+          <p>Quadratic speedup: amplify a hidden target from 12.5% to 94.5% in 2 steps.</p>
+        </button>
+        <button class="algo-card" data-algo="dj">
+          <span class="badge emerald">4 Qubits · 1 Query</span>
+          <h3>Deutsch-Jozsa</h3>
+          <p>Distinguish constant vs balanced Boolean oracles in a single quantum query.</p>
+        </button>
+      </div>
+
+      <div class="grid-algo-layout">
+        <div class="card">
+          <div class="card-head">
+            <h3 id="algo-title">Bell State |Φ+⟩</h3>
+            <div id="algo-params" class="toolbar-inline"></div>
+          </div>
+          <p id="algo-desc" class="muted"></p>
+
+          <div class="algo-stepper">
+            <button id="algo-prev" class="btn btn-ghost">← Prev</button>
+            <input type="range" id="algo-step-slider" min="0" max="2" value="2" />
+            <button id="algo-next" class="btn btn-ghost">Next →</button>
+            <button id="algo-play" class="btn btn-primary">▶ Animate</button>
+          </div>
+
+          <div class="algo-narration" id="algo-narration"></div>
+          <div id="algo-circuit-preview" class="circuit-wires compact"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Live Algorithm State</h3>
+            <span class="mono badge cyan" id="algo-highlight-metric">Entropy: 1.000 bits</span>
+          </div>
+          <div id="algo-teleport-blochs" class="dual-bloch hidden">
+            <div class="mini-bloch-wrap">
+              <div class="mini-bloch-title">Alice Original |ψ⟩</div>
+              <canvas id="algo-bloch-alice" width="210" height="200"></canvas>
+            </div>
+            <div class="mini-bloch-wrap">
+              <div class="mini-bloch-title">Bob Qubit q2 (Final)</div>
+              <canvas id="algo-bloch-bob" width="210" height="200"></canvas>
+            </div>
+          </div>
+          <div class="ket-banner mono" id="algo-ket"></div>
+          <div id="algo-probs" class="prob-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== TAB 3: BB84 CRYPTOGRAPHY ======================== -->
+    <section id="tab-bb84" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>BB84 Quantum Key Distribution (QKD)</h2>
+          <p>Watch Alice transmit polarized photons to Bob across a quantum channel. Enable Eve's intercept-resend attack and observe the Quantum Bit Error Rate (QBER) reveal eavesdropping.</p>
+        </div>
+        <div class="toolbar-inline">
+          <button id="btn-bb84-run" class="btn btn-primary">Transmit Photons</button>
+          <button id="btn-bb84-no-eve" class="btn btn-ghost">Safe Channel (0% Eve)</button>
+          <button id="btn-bb84-full-eve" class="btn btn-danger-ghost">Full Eve Attack (100%)</button>
+        </div>
+      </div>
+
+      <div class="card bb84-controls-card">
+        <div class="sliders-grid">
+          <label class="slider-field">
+            <div class="slider-label"><span>Photons Transmitted</span><strong class="mono" id="bb84-n-val">32</strong></div>
+            <input type="range" id="bb84-n" min="12" max="96" step="4" value="32" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Eve Intercept Rate</span><strong class="mono" id="bb84-eve-val">0%</strong></div>
+            <input type="range" id="bb84-eve" min="0" max="100" step="5" value="0" />
+          </label>
+          <div class="security-banner" id="bb84-security-banner">
+            <span class="sec-dot"></span>
+            <div>
+              <strong id="bb84-status-title">CHANNEL SECURE</strong>
+              <div class="small muted" id="bb84-status-sub">QBER below 11% Shor-Preskill security bound</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Live Quantum Fiber Channel (Alice → Eve → Bob)</h3>
+          <span class="muted small">Rectilinear Z (+) = |0⟩, |1⟩ &nbsp;|&nbsp; Diagonal X (×) = |+⟩, |-⟩</span>
+        </div>
+        <canvas id="bb84-canvas" width="1080" height="200" class="full-canvas"></canvas>
+      </div>
+
+      <div class="grid-bb84-stats">
+        <div class="card metric-card">
+          <span class="metric-label">Sifted Key Length</span>
+          <span class="metric-big mono" id="bb84-sifted-len">0 bits</span>
+          <span class="small muted">Expected ~50% basis match</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Basis-Matched Errors</span>
+          <span class="metric-big mono" id="bb84-errors">0</span>
+          <span class="small muted">Disturbance from no-cloning</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">Quantum Bit Error Rate (QBER)</span>
+          <span class="metric-big mono" id="bb84-qber">0.0%</span>
+          <div class="qber-bar-track">
+            <div class="qber-threshold-mark" title="11% Security Bound"></div>
+            <div class="qber-bar-fill" id="bb84-qber-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Sifted Secret Key &amp; Per-Photon Protocol Trace</h3>
+          <div class="key-compare mono" id="bb84-keys"></div>
+        </div>
+        <div class="table-scroll">
+          <table class="protocol-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Alice Bit</th>
+                <th>Alice Basis</th>
+                <th>Photon State</th>
+                <th>Eve Intercept</th>
+                <th>Bob Basis</th>
+                <th>Bob Bit</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="bb84-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== TAB 4: WAVE PHYSICS ======================== -->
+    <section id="tab-physics" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Quantum Wave Mechanics Visualizer</h2>
+          <p>Explore wave-particle duality in the Double-Slit Experiment and watch a real-time 1D Schrödinger wave packet tunnel through a classically forbidden energy barrier.</p>
+        </div>
+      </div>
+
+      <!-- Double-Slit Experiment -->
+      <div class="card physics-card">
+        <div class="card-head">
+          <div>
+            <h3>1. Double-Slit Experiment &amp; Wave-Particle Duality</h3>
+            <span class="muted small">Single photons arrive as discrete dots, yet build an interference pattern—unless a which-way detector observes the path.</span>
+          </div>
+          <div class="toolbar-inline">
+            <label class="toggle-switch">
+              <input type="checkbox" id="ds-which-way" />
+              <span class="toggle-track"></span>
+              <span>Which-Way Detector</span>
+            </label>
+            <button id="ds-fire-100" class="btn btn-primary">+200 Photons</button>
+            <button id="ds-auto" class="btn btn-ghost">Pause Beam</button>
+            <button id="ds-clear" class="btn btn-danger-ghost">Clear Screen</button>
+          </div>
+        </div>
+
+        <div class="sliders-grid compact-sliders">
+          <label class="slider-field">
+            <div class="slider-label"><span>Slit Separation (d)</span><strong class="mono" id="ds-sep-val">4.0</strong></div>
+            <input type="range" id="ds-sep" min="1.5" max="8.0" step="0.25" value="4.0" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Slit Width (a)</span><strong class="mono" id="ds-width-val">0.8</strong></div>
+            <input type="range" id="ds-width" min="0.3" max="2.0" step="0.1" value="0.8" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Wavelength (λ)</span><strong class="mono" id="ds-lambda-val">0.65</strong></div>
+            <input type="range" id="ds-lambda" min="0.35" max="1.20" step="0.05" value="0.65" />
+          </label>
+          <div class="metric-inline-pill">
+            <span class="muted small">Photons Detected</span>
+            <strong class="mono" id="ds-count">0</strong>
+          </div>
+        </div>
+
+        <canvas id="double-slit-canvas" width="1080" height="310" class="full-canvas"></canvas>
+      </div>
+
+      <!-- 1D Schrödinger Tunneling -->
+      <div class="card physics-card">
+        <div class="card-head">
+          <div>
+            <h3>2. Quantum Tunneling — 1D Time-Dependent Schrödinger Equation</h3>
+            <span class="muted small">Exact unitary Split-Operator FFT solver: i ∂ψ/∂t = (-½ ∂²/∂x² + V(x)) ψ</span>
+          </div>
+          <div class="toolbar-inline">
+            <span class="badge amber mono" id="tunnel-regime-badge">E_kin = 6.12 &lt; V₀ = 7.00 (Tunneling)</span>
+            <button id="tunnel-play" class="btn btn-primary">Pause</button>
+            <button id="tunnel-reset" class="btn btn-ghost">Launch New Packet</button>
+          </div>
+        </div>
+
+        <div class="sliders-grid compact-sliders">
+          <label class="slider-field">
+            <div class="slider-label"><span>Barrier Height (V₀)</span><strong class="mono" id="tunnel-v0-val">7.0</strong></div>
+            <input type="range" id="tunnel-v0" min="0" max="14" step="0.5" value="7.0" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Barrier Width (w)</span><strong class="mono" id="tunnel-w-val">1.4</strong></div>
+            <input type="range" id="tunnel-w" min="0.4" max="3.6" step="0.2" value="1.4" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Packet Momentum (k₀)</span><strong class="mono" id="tunnel-k0-val">3.5</strong></div>
+            <input type="range" id="tunnel-k0" min="1.8" max="5.2" step="0.1" value="3.5" />
+          </label>
+          <div class="tunnel-readouts mono">
+            <span class="cyan-txt">R: <strong id="tunnel-r">100.0%</strong></span>
+            <span class="emerald-txt">T: <strong id="tunnel-t">0.0%</strong></span>
+            <span class="muted">∫|ψ|²: <strong id="tunnel-norm">1.0000</strong></span>
+          </div>
+        </div>
+
+        <canvas id="tunnel-canvas" width="1080" height="310" class="full-canvas"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <footer class="studio-footer">
+    <span>Quantum Studio &middot; Built with exact complex statevector linear algebra, BB84 QKD protocol &amp; Split-Operator FFT Schrödinger dynamics.</span>
+    <span class="mono">Run Python tests: python -m unittest discover -s tests -v</span>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
